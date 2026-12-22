@@ -20,3 +20,25 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: bash -n scripts/setup_linux.sh
+  unit-tests:
+    runs-on: ubuntu-latest
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Light dependencies only: no torch, faster-whisper, kokoro,
+      # mediapipe or opencv, and no speech-model downloads.
+      - run: >-
+          pip install pytest==9.2.0 numpy==2.4.6 requests==2.34.2
+          pydantic==2.14.4 soundfile==0.14.0 Pillow==12.3.0
+          python-dotenv==1.2.2
+      # Excluded: test_fixture_transcript_mentions_suv transcribes the
+      # fixture with the real faster-whisper model, which downloads
+      # model weights; every other test stubs the heavy backends.
+      - run: >-
+          python -m pytest tests -q
+          --deselect tests/test_stt.py::test_fixture_transcript_mentions_suv
