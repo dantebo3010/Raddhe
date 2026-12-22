@@ -4,9 +4,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-### Added
-- Contributor guide, code of conduct, security policy, roadmap, issue and pull request templates, and a lint workflow.
-
 ## [0.1.0] - 2026-12-22
 
 First public release.
@@ -21,3 +18,4 @@ First public release.
 - English and Spanish conversations.
 - `--browser-mic` for servers without a microphone, and `--public-host` for a visitor-only tunnel.
 - Linux setup script.
+- Contributor guide, code of conduct, security policy, roadmap, issue and pull request templates, and a lint workflow.
