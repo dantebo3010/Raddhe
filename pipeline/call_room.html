@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Room · Raddhe</title>
+<style>
+  :root {
+    --bg:#0e1116; --surface:#161a21; --surface-2:#1d222b; --line:#2a303a;
+    --text:#eceff3; --muted:#9aa3ae; --accent:#6ea8fe; --rec:#f0616d; --warn:#e8b04b;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--text); background:var(--bg); padding:16px;
+    font:15px/1.45 system-ui, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing:antialiased;
+    display:grid; place-items:center;
+  }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  main { width:100%; max-width:540px; padding:28px; display:grid; gap:18px; }
+  h1 { margin:0; font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:14px; margin-top:4px; }
+  .say { font-size:15px; min-height:1.45em; }
+  .say.bad { color:var(--rec); } .say.ok { color:var(--accent); }
+
+  .meter-box { padding:14px 16px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); }
+  .meter-head { display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .meter-head b { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .06s linear; }
+  .meter-note { font-size:13px; color:var(--muted); margin-top:8px; }
+
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  button { font:inherit; color:var(--text); cursor:pointer; padding:10px 18px; border-radius:8px; border:1px solid var(--line);
+    background:var(--surface-2); white-space:nowrap; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  #join { background:var(--accent); border-color:var(--accent); color:#0b1a30; font-weight:600; }
+  #join:hover:not(:disabled) { background:#8ab9ff; border-color:#8ab9ff; }
+  #leave { background:transparent; color:var(--rec); border-color:rgba(240,97,109,.45); }
+
+  @media (max-width: 600px) { main { padding:20px; } }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition:none; } }
+</style>
+</head>
+<body>
+<main class="panel">
+  <div>
+    <h1 id="title">Call room</h1>
+    <div class="sub" id="role">Sales rep and customer share this page. Audio goes page to page, never through another server.</div>
+  </div>
+  <div class="say" id="say" role="status" aria-live="polite">Press Join to start your microphone and the call.</div>
+
+  <section class="meter-box" aria-label="Your microphone level">
+    <div class="meter-head"><span id="meterLabel">Your mic level</span><b id="pct">0%</b></div>
+    <div class="bar" role="meter" aria-label="Your mic level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
+    <div class="meter-note" id="micNote">Microphone is off.</div>
+  </section>
+
+  <audio id="remote" autoplay></audio>
+  <div class="actions">
+    <button id="join">Join call</button>
+    <button id="leave" hidden>Leave call</button>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SIDE = "{{side}}"; // "rep" or "visitor", set by the server for whoever opened the page
+const TICKET = location.pathname.split("/")[2] || "";
+const isRep = SIDE === "rep";
+$("title").textContent = isRep ? "Call with the customer" : "Call with your sales rep";
+$("role").textContent = isRep
+  ? "You are the sales rep. The customer opens this same page to join."
+  : "You are the customer. Your sales rep opens this same page; press Join when ready.";
+
+// A Spanish-speaking visitor's link carries lang=es; the rep's side stays in English.
+const SPANISH = !isRep && new URLSearchParams(location.search).get("lang") === "es";
+const ES = {
+  "Call with your sales rep": "Llamada con su representante",
+  "You are the customer. Your sales rep opens this same page; press Join when ready.":
+    "Usted es el cliente. Su representante abre esta misma página; pulse Unirse cuando quiera.",
+  "Press Join to start your microphone and the call.": "Pulse Unirse para encender su micrófono y empezar la llamada.",
+  "Your mic level": "Nivel de su micrófono",
+  "Your microphone level": "Nivel de su micrófono",
+  "Microphone is off.": "Micrófono apagado.",
+  "Microphone is on. The bar moves when you speak.": "Micrófono encendido. La barra se mueve cuando habla.",
+  "Microphone blocked. Allow it in Chrome to be heard.": "Micrófono bloqueado. Permítalo en Chrome para que le oigan.",
+  "Join call": "Unirse a la llamada",
+  "Leave call": "Salir de la llamada",
+  "On a call.": "En llamada.",
+  "On a call, but your microphone is blocked so they can't hear you.": "En llamada, pero su micrófono está bloqueado y no le oyen.",
+  "The call dropped.": "Se cortó la llamada.",
+  "Waiting for your sales rep to connect…": "Esperando a que su representante se conecte…",
+  "Could not connect. Leave and try again.": "No se pudo conectar. Salga e intente de nuevo.",
+  "This call is over.": "Esta llamada terminó.",
+  "The other side left the call.": "Su representante salió de la llamada.",
+  "You left the call.": "Usted salió de la llamada.",
+};
+const tr = (text) => (SPANISH && ES[text]) || text;
+if (SPANISH) {
+  document.documentElement.lang = "es";
+  document.title = "Sala de llamada · Raddhe";
+  for (const id of ["title", "role", "say", "meterLabel", "micNote", "join", "leave"])
+    $(id).textContent = tr($(id).textContent);
+  document.querySelector(".meter-box").setAttribute("aria-label", tr("Your microphone level"));
+  $("bar").parentElement.setAttribute("aria-label", tr("Your mic level"));
+}
+const note = (text) => { $("micNote").textContent = tr(text); };
+
+let pc = null, mic = null, live = false, actx = null, analyser = null, data = null, level = 0;
+
+function say(text, tone) { $("say").textContent = tr(text); $("say").className = "say " + (tone || ""); }
+const sendCall = (msg) => fetch(`/call/${TICKET}/${SIDE}`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const gathered = (conn) => new Promise((done) => {
+  if (conn.iceGatheringState === "complete") return done();
+  conn.addEventListener("icegatheringstatechange", () => { if (conn.iceGatheringState === "complete") done(); });
+  setTimeout(done, 2000);
+});
+
+// Your mic level: RMS of the live input, same scale as the assistant's own meter.
+function startMeter(stream) {
+  actx = new AudioContext();
+  analyser = actx.createAnalyser();
+  analyser.fftSize = 1024;
+  actx.createMediaStreamSource(stream).connect(analyser);
+  data = new Float32Array(analyser.fftSize);
+  note("Microphone is on. The bar moves when you speak.");
+  requestAnimationFrame(meterTick);
+}
+function stopMeter() {
+  analyser = null;
+  if (actx) actx.close().catch(() => {});
+  actx = null;
+  level = 0;
+  paintLevel(0);
+  note("Microphone is off.");
+}
+function paintLevel(v) {
+  const pct = Math.round(v * 100);
+  $("bar").style.width = pct + "%";
+  $("pct").textContent = pct + "%";
+  $("bar").parentElement.setAttribute("aria-valuenow", String(pct));
+}
+function meterTick() {
+  if (!analyser) return;
+  analyser.getFloatTimeDomainData(data);
+  let sum = 0;
+  for (const s of data) sum += s * s;
+  const target = Math.min(1, Math.sqrt(Math.sqrt(sum / data.length)) * 2.2);
+  level += (target - level) * (target > level ? 0.6 : 0.2); // fast attack, slower release
+  paintLevel(level);
+  requestAnimationFrame(meterTick);
+}
+
+async function join() {
+  $("join").disabled = true;
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    startMeter(mic);
+  } catch (e) {
+    mic = null;
+    note("Microphone blocked. Allow it in Chrome to be heard.");
+  }
+  live = true;
+  $("leave").hidden = false;
+  pc = new RTCPeerConnection(); // no outside servers: both pages reach this one machine
+  const mine = pc;
+  pc.ontrack = (e) => { $("remote").srcObject = e.streams[0]; $("remote").play().catch(() => {}); };
+  pc.onconnectionstatechange = () => {
+    if (pc !== mine) return;
+    if (pc.connectionState === "connected")
+      say(mic ? "On a call." : "On a call, but your microphone is blocked so they can't hear you.", mic ? "ok" : "bad");
+    if (pc.connectionState === "failed") say("The call dropped.", "bad");
+  };
+  if (mic) mic.getTracks().forEach((t) => pc.addTrack(t, mic));
+  else if (isRep) pc.addTransceiver("audio", { direction: "recvonly" });
+  try {
+    if (isRep) {
+      say("Calling the customer…");
+      await pc.setLocalDescription(await pc.createOffer());
+      await gathered(pc);
+      await sendCall({ type: "offer", sdp: pc.localDescription.sdp });
+    } else {
+      say("Waiting for your sales rep to connect…");
+    }
+    await listen(mine);
+  } catch (e) {
+    if (pc === mine) say("Could not connect. Leave and try again.", "bad");
+  }
+}
+
+// Setup messages from the other side, each delivered once by the server.
+async function listen(conn) {
+  while (live && pc === conn) {
+    let msgs = [];
+    try {
+      const res = await fetch(`/call/${TICKET}/${SIDE}`);
+      if (res.status === 401 || res.status === 403 || res.status === 404) return end("This call is over.", "bad", false);
+      msgs = await res.json();
+    } catch (e) {}
+    for (const m of msgs) {
+      if (m.type === "offer") {
+        await conn.setRemoteDescription({ type: "offer", sdp: m.sdp });
+        await conn.setLocalDescription(await conn.createAnswer());
+        await gathered(conn);
+        await sendCall({ type: "answer", sdp: conn.localDescription.sdp });
+      } else if (m.type === "answer") {
+        await conn.setRemoteDescription({ type: "answer", sdp: m.sdp });
+      } else if (m.type === "bye") {
+        return end("The other side left the call.", "", false);
+      }
+    }
+    await sleep(500);
+  }
+}
+
+function end(text, tone, tell) {
+  if (!live) return;
+  live = false;
+  if (tell) sendCall({ type: "bye" }).catch(() => {});
+  if (pc) pc.close();
+  pc = null;
+  if (mic) mic.getTracks().forEach((t) => t.stop());
+  mic = null;
+  stopMeter();
+  $("remote").srcObject = null;
+  $("leave").hidden = true;
+  $("join").disabled = false;
+  say(text, tone);
+}
+
+$("join").onclick = join;
+$("leave").onclick = () => end("You left the call.", "", true);
+addEventListener("pagehide", () => { if (live) sendCall({ type: "bye" }).catch(() => {}); });
+</script>
+</body>
+</html>

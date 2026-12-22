@@ -1,0 +1,16 @@
+faster-whisper==1.2.1
+kokoro==0.9.4
+soundfile==0.14.0
+numpy==2.4.6
+requests==2.34.2
+pydantic==2.14.4
+pytest==9.2.0
+ruff==0.17.8
+silero-vad==6.3
+torch==2.16.0
+onnxruntime==1.32.0
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+sounddevice==0.5.6
+# Optional avatar lip sync (--photo). Weights: ~/.cache/ampixa_talkinghead/weights; set AMPIXA_TH_WEIGHTS to run offline.
+ampixa-talkinghead @ git+https://github.com/Ampixa/talkinghead.git@7200e67e3522fb4875bd64d3024d58872ad36445
+flatbuffers==25.12.19  # mediapipe pin (was 26.12.11)

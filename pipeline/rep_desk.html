@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Desk · Raddhe</title>
+<style>
+  :root {
+    --bg:#0e1116; --surface:#161a21; --surface-2:#1d222b; --line:#2a303a;
+    --text:#eceff3; --muted:#9aa3ae; --accent:#6ea8fe; --rec:#f0616d; --warn:#e8b04b;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--text); background:var(--bg); padding:24px;
+    font:15px/1.45 system-ui, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing:antialiased;
+  }
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  button { font:inherit; font-size:14px; color:var(--text); cursor:pointer; padding:8px 14px; border-radius:8px;
+    border:1px solid var(--line); background:var(--surface-2); white-space:nowrap; }
+  button:hover:not(:disabled) { border-color:#3a4250; }
+  button:disabled { opacity:.5; cursor:default; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  button.accept { background:var(--accent); border-color:var(--accent); color:#0b1a30; font-weight:600; }
+  button.accept:hover:not(:disabled) { background:#8ab9ff; border-color:#8ab9ff; }
+  button.decline { background:transparent; color:var(--rec); border-color:rgba(240,97,109,.45); }
+  form { margin:0; }
+
+  /* Header: title block on the left, tools on the right; the whole header wraps on narrow screens */
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px;
+    max-width:980px; margin:0 auto 20px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+  header .title { flex:1 1 300px; min-width:0; }
+  h1 { margin:0; font-size:24px; font-weight:600; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  .tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  #count { display:inline-flex; align-items:center; gap:8px; margin-right:6px; font-size:14px; color:var(--muted); white-space:nowrap; }
+  #count::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  #count.ringing { color:var(--warn); font-weight:600; }
+  #count.ringing::before { background:var(--warn); }
+
+  main { max-width:980px; margin:0 auto; display:grid; gap:16px; }
+  .empty { padding:40px 24px; text-align:center; color:var(--muted); }
+
+  .ticket { padding:20px 22px; min-width:0; }
+  .ticket.ringing { border-color:rgba(232,176,75,.6); animation:ring 1.4s ease-in-out infinite; }
+  @keyframes ring { 50% { box-shadow:0 0 0 4px rgba(232,176,75,.18); } }
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+  .top h2 { margin:0; font-size:18px; font-weight:600; min-width:0; overflow-wrap:anywhere; }
+  .state { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .state::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .state.ringing { color:var(--warn); }
+  .state.accepted { color:var(--accent); }
+  .state.declined { color:var(--rec); }
+  .top .actions { margin-left:auto; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .meta { color:var(--muted); font-size:13px; margin:6px 0 0; overflow-wrap:anywhere; }
+  a.roomlink { display:inline-block; margin:14px 0 2px; padding:9px 16px; border-radius:8px; background:var(--accent);
+    color:#0b1a30; font-size:14px; font-weight:600; text-decoration:none; }
+  a.roomlink:hover { background:#8ab9ff; }
+
+  h3 { margin:20px 0 4px; font-size:14px; font-weight:600; color:var(--text); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); column-gap:24px; }
+  .fact { padding:9px 0; border-top:1px solid var(--line); font-size:14px; overflow-wrap:anywhere; }
+  .fact span { display:block; color:var(--muted); font-size:12px; margin-bottom:1px; }
+  .fact.es { color:var(--accent); font-weight:600; }
+  .turns { display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto; padding:4px 4px 0 0; scrollbar-width:thin; }
+  .turn { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); max-width:85%;
+    align-self:flex-start; font-size:14px; overflow-wrap:anywhere; }
+  .turn.user { align-self:flex-end; background:#1c2a40; border-color:#2b3d5a; }
+  .turn b { display:block; font-size:12px; color:var(--muted); font-weight:600; margin-bottom:2px; }
+  .note { color:var(--muted); font-size:13px; padding:10px 12px; border-radius:8px; border:1px solid var(--line); margin-top:4px; }
+
+  dialog { color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:24px; width:min(380px, 92vw); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  dialog h2 { margin:0 0 16px; font-size:18px; font-weight:600; }
+  dialog label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  dialog input { width:100%; font:inherit; color:var(--text); padding:9px 12px; margin:0 0 14px; border-radius:8px;
+    border:1px solid var(--line); background:var(--bg); }
+  #pwMsg { min-height:1px; font-size:13px; margin:0 0 14px; }
+  #pwMsg.bad { color:var(--rec); } #pwMsg.ok { color:var(--accent); }
+
+  /* Before the first click: the browser only allows the ring sound after one */
+  #duty { position:fixed; inset:0; z-index:2; display:grid; place-items:center; padding:16px; background:var(--bg); }
+  #duty .card { width:100%; max-width:420px; padding:28px; }
+  #duty p { color:var(--muted); font-size:14px; margin:8px 0 0; }
+  #duty p + p { margin-top:4px; font-size:13px; }
+  #duty button { margin-top:22px; padding:11px 22px; font-size:15px; }
+
+  @media (max-width: 600px) {
+    body { padding:14px; }
+    header { margin-bottom:14px; padding-bottom:14px; }
+    h1 { font-size:22px; }
+    .ticket { padding:16px; }
+    .top .actions { margin-left:0; }
+    .turn { max-width:92%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ticket.ringing { animation:none; } }
+</style>
+</head>
+<body>
+<div id="duty">
+  <div class="card panel">
+    <h1>Sales Desk</h1>
+    <p>Visitors the AI assistant hands over ring on this page. Going on duty turns on the ring sound.</p>
+    <p>Demo with synthetic data.</p>
+    <button class="accept" id="go">Go on duty</button>
+  </div>
+</div>
+
+<dialog id="pw" aria-labelledby="pwTitle">
+  <form id="pwForm">
+    <h2 id="pwTitle">Change password</h2>
+    <label for="pwCurrent">Current password</label>
+    <input id="pwCurrent" type="password" autocomplete="current-password" required>
+    <label for="pwNew">New password (at least 10 characters)</label>
+    <input id="pwNew" type="password" autocomplete="new-password" minlength="10" required>
+    <label for="pwAgain">New password again</label>
+    <input id="pwAgain" type="password" autocomplete="new-password" minlength="10" required>
+    <div id="pwMsg" role="alert"></div>
+    <div class="actions"><button class="accept" id="pwSave">Change password</button><button type="button" id="pwClose">Close</button></div>
+  </form>
+</dialog>
+
+<header>
+  <div class="title">
+    <h1>Sales Desk</h1>
+    <div class="sub">Handoffs from the AI assistant. Tickets stay in memory and are deleted when you close them.</div>
+  </div>
+  <div class="tools">
+    <div id="count" aria-live="polite">No calls</div>
+    <button id="pwOpen">Change password</button>
+    <form method="post" action="/rep/logout"><button>Sign out</button></form>
+  </div>
+</header>
+<main id="tickets"><div class="empty panel">No handoffs yet. When the AI assistant passes you a visitor, the call rings here.</div></main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ctx = null, ringing = false, lastKey = "", lastTickets = [];
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text; // always text: visitor words never become HTML
+  return e;
+}
+function fact(label, value, cls) {
+  const f = el("div", "fact" + (cls ? " " + cls : ""));
+  f.appendChild(el("span", "", label));
+  f.appendChild(document.createTextNode(value));
+  return f;
+}
+const money = (n) => "$" + Number(n).toLocaleString("en-US");
+function budget(b) {
+  if (!b) return "Not discussed";
+  const parts = [];
+  if (b.min_usd != null && b.max_usd != null) parts.push(money(b.min_usd) + "–" + money(b.max_usd));
+  else if (b.max_usd != null) parts.push("up to " + money(b.max_usd));
+  else if (b.min_usd != null) parts.push("from " + money(b.min_usd));
+  if (b.monthly_max_usd != null) parts.push(money(b.monthly_max_usd) + "/mo max");
+  return parts.join(", ") || "Not discussed";
+}
+function vehicle(v) {
+  if (!v) return "Not discussed";
+  const parts = [v.condition, v.year, v.color, v.make, v.model, v.trim, v.body_style].filter((x) => x != null && x !== "");
+  return (parts.join(" ") || "Not discussed") + (v.stock_number ? " · stock " + v.stock_number : "");
+}
+const TRIGGER = { explicit_human_request: "Visitor asked for a person", readiness_threshold_met: "Visitor looks ready to buy" };
+const STATE = { ringing: "Incoming call", accepted: "Accepted", declined: "Declined" };
+
+function ticketCard(t) {
+  const p = t.payload, q = p.qualification_summary || {}, r = p.readiness || {};
+  const card = el("section", "ticket panel " + t.status);
+  card.setAttribute("aria-label", "Ticket " + t.id);
+  const top = el("div", "top");
+  top.appendChild(el("h2", "", TRIGGER[p.trigger] || "Handoff"));
+  top.appendChild(el("span", "state " + t.status, STATE[t.status] || t.status));
+  const actions = el("div", "actions");
+  const button = (cls, label, onclick) => {
+    const b = el("button", cls, label);
+    b.onclick = async () => { b.disabled = true; await onclick(); poll(); };
+    actions.appendChild(b);
+  };
+  const post = (verb) => fetch(`/rep/${t.id}/${verb}`, { method: "POST" });
+  if (t.status === "ringing") {
+    button("accept", "Accept", () => post("accept"));
+    button("decline", "Decline", () => post("decline"));
+  } else {
+    button("", "Close ticket", () => post("done"));
+  }
+  top.appendChild(actions);
+  card.appendChild(top);
+  if (t.status === "accepted") {
+    // The rep and the customer meet on the same page: this room, opened in a new tab.
+    const room = el("a", "roomlink", "Open the call room");
+    room.href = `/room/${t.id}`;
+    room.target = "_blank";
+    room.rel = "noopener";
+    card.appendChild(room);
+  }
+
+  const when = new Date(t.received_at_utc).toLocaleTimeString();
+  card.appendChild(el("div", "meta",
+    `${t.id} · received ${when} · AI disclosed to visitor: ${p.ai_disclosed ? "yes" : "no"}` +
+    (p.reason ? ` · reason: ${p.reason.replaceAll("_", " ")}` : "")));
+
+  card.appendChild(el("h3", "", "Conversation summary"));
+  const grid = el("div", "grid");
+  // Spanish stands out so the rep knows before accepting
+  grid.appendChild(q.language === "es"
+    ? fact("Language", "Spanish — greet in Spanish", "es")
+    : fact("Language", "English"));
+  grid.appendChild(fact("Budget", budget(q.budget)));
+  grid.appendChild(fact("Vehicle interest", vehicle(q.vehicle_interest)));
+  grid.appendChild(fact("Vehicles discussed", (q.vehicles_discussed || []).join(", ") || "None"));
+  grid.appendChild(fact("Questions answered", String(q.questions_answered_count ?? 0)));
+  grid.appendChild(fact("Open objections", String(q.open_objections_count ?? 0)));
+  grid.appendChild(fact("Readiness", `${r.score ?? 0} / ${r.threshold ?? "?"}` +
+    ((r.signals_matched || []).length ? " · " + r.signals_matched.join(", ").replaceAll("_", " ") : "")));
+  card.appendChild(grid);
+
+  card.appendChild(el("h3", "", "Transcript"));
+  const turns = (p.personal_context && p.personal_context.turns) || [];
+  if (!p.personal_data_included) {
+    card.appendChild(el("div", "note", "The visitor did not agree to share the transcript. Facts only."));
+  } else if (!turns.length) {
+    card.appendChild(el("div", "note", "Shared with consent, but nothing was said after the visitor agreed."));
+  } else {
+    const list = el("div", "turns");
+    for (const m of turns) {
+      const d = el("div", "turn " + (m.role === "user" ? "user" : "ai"));
+      d.appendChild(el("b", "", m.role === "user" ? "Visitor" : "AI assistant"));
+      d.appendChild(document.createTextNode(m.content));
+      list.appendChild(d);
+    }
+    card.appendChild(list);
+    const at = p.consent_timestamp_utc ? new Date(p.consent_timestamp_utc).toLocaleTimeString() : "?";
+    card.appendChild(el("div", "meta", `Shared with the visitor's consent, recorded at ${at}.`));
+  }
+  return card;
+}
+
+function render(tickets) {
+  lastTickets = tickets;
+  const key = JSON.stringify(tickets);
+  ringing = tickets.some((t) => t.status === "ringing");
+  const incoming = tickets.filter((t) => t.status === "ringing").length;
+  $("count").textContent = incoming ? `${incoming} incoming call${incoming > 1 ? "s" : ""}` : `${tickets.length} open ticket${tickets.length === 1 ? "" : "s"}`;
+  $("count").classList.toggle("ringing", incoming > 0);
+  document.title = (incoming ? `(${incoming}) Incoming · ` : "") + "Sales Desk · Raddhe";
+  if (key === lastKey) return; // don't rebuild (and lose scroll) when nothing changed
+  lastKey = key;
+  const box = $("tickets");
+  box.replaceChildren(...(tickets.length ? tickets.slice().reverse().map(ticketCard)
+    : [el("div", "empty panel", "No handoffs yet. When the AI assistant passes you a visitor, the call rings here.")]));
+}
+
+async function poll() {
+  try {
+    const res = await fetch("/rep/state");
+    if (res.status === 401) return location.reload(); // signed out or session expired: sign in again
+    render(await res.json());
+  } catch (e) {}
+}
+
+setInterval(poll, 1000);
+poll();
+
+// Two-tone ring while any call is waiting. Browsers only allow sound after a click: "Go on duty".
+function ring() {
+  if (!ctx || !ringing) return;
+  for (const [f, at] of [[880, 0], [660, 0.18]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.16);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime + at);
+    o.stop(ctx.currentTime + at + 0.17);
+  }
+}
+setInterval(ring, 1600);
+$("go").onclick = () => { ctx = new AudioContext(); $("duty").remove(); };
+
+// Change password: needs the current one. Other signed-in sessions end; this one stays.
+function pwMessage(text, ok) { $("pwMsg").textContent = text; $("pwMsg").className = ok ? "ok" : "bad"; }
+$("pwOpen").onclick = () => { $("pwForm").reset(); pwMessage("", true); $("pw").showModal(); };
+$("pwClose").onclick = () => $("pw").close();
+$("pwForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("pwNew").value !== $("pwAgain").value) return pwMessage("The new passwords don't match.", false);
+  $("pwSave").disabled = true;
+  try {
+    const res = await fetch("/rep/password", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current: $("pwCurrent").value, new: $("pwNew").value }) });
+    if (res.status === 401) return location.reload();
+    pwMessage(await res.text(), res.ok);
+    if (res.ok) $("pwForm").reset();
+  } catch (err) { pwMessage("Couldn't reach the desk. Try again.", false); }
+  finally { $("pwSave").disabled = false; }
+};
+</script>
+</body>
+</html>

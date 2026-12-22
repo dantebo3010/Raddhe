@@ -1,0 +1,13 @@
+.venv/
+.env
+.env.*
+!.env.example
+audit/logs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.agents/
+voice-samples/
+avatar/assets/
+.DS_Store
