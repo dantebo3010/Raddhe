@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please don't paste real customer conversations, names or recordings. Synthetic examples only.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `.venv/bin/python -m pipeline.web_demo --browser-mic`
+        2. Say "..."
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: The exact error text from the terminal or browser console.
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Ubuntu 22.04, Python 3.11, NVIDIA L4, Ollama 0.x, qwen2.5:14b-instruct
+    validations:
+      required: true

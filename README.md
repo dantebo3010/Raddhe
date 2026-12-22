@@ -1,5 +1,15 @@
 # Raddhe
 
+**Made by Berkelium-AI.** India's first video chat AI, open-sourced.
+
+[![CI](https://github.com/enigmahacker/Raddhe/actions/workflows/ci.yml/badge.svg)](https://github.com/enigmahacker/Raddhe/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org)
+[![Runs locally](https://img.shields.io/badge/runs-100%25%20local-green.svg)](#requirements)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+If Raddhe is useful to you, please give it a ⭐. It helps other people find it.
+
 Raddhe is an AI avatar with a voice. You talk to it in the browser, it answers out loud, and when you ask for a person it rings a human sales rep, steps aside and connects the two of you in a browser call.
 
 The example use is a car dealership sales assistant with a small synthetic inventory. It runs fully locally on one Linux machine. No cloud APIs: the language model, speech recognition and speech synthesis all run on your own GPU (or CPU).
@@ -98,8 +108,20 @@ Project layout:
 | `handoff/` | Readiness scoring and the CRM seam. |
 | `avatar/` | The "AI" label check for avatar frames. |
 
+## Contributing
+
+Contributions are welcome: bug fixes, docs, new languages (Hindi is high on the list), faster streaming, and new avatar or speech back ends. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md), or pick an issue labelled `good first issue`.
+
 Contributors and coding agents: read [AGENTS.md](AGENTS.md) first. Its rules (synthetic data only, no hardcoded prices, always disclose the AI, consent before storing anything, no biometrics, no pressure tactics, a human always available) are not negotiable.
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md): report vulnerabilities privately, not in issues
+- [Changelog](CHANGELOG.md)
 
 ## License
 
 [Apache-2.0](LICENSE). The models and libraries it downloads have their own licenses; check them before any commercial use.
+
+---
+
+Made with care by **Berkelium-AI**, India.
